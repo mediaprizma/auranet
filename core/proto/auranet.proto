@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package auranet;
+
+// Transaction message
+message Transaction {
+    bytes from = 1;           // Sender public key (32 bytes ed25519)
+    bytes to = 2;             // Receiver public key (32 bytes ed25519)
+    uint64 amount = 3;        // Amount in smallest units
+    uint64 nonce = 4;         // Transaction counter for replay protection
+    bytes signature = 5;      // Ed25519 signature
+    int64 timestamp = 6;      // Unix timestamp in milliseconds
+}
+
+// Account state (stored in State-Only Ledger)
+message AccountState {
+    bytes public_key = 1;     // Account public key
+    uint64 balance = 2;       // Current balance
+    uint64 nonce = 3;         // Last used nonce
+    int64 last_pog_time = 4;  // Last Proof-of-Gesture timestamp
+    uint32 pog_count = 5;     // Total successful PoG verifications
+}
+
+// Block header (minimal, no full transaction history)
+message BlockHeader {
+    uint64 height = 1;        // Block height
+    bytes merkle_root = 2;    // Merkle root of state changes
+    bytes prev_hash = 3;      // Previous block hash
+    int64 timestamp = 4;      // Block timestamp
+    uint32 shard_id = 5;      // Geographic shard identifier
+}
+
+// Proof-of-Gesture verification result
+message PoGResult {
+    bool is_valid = 1;              // Gesture validity
+    float confidence_score = 2;     // AI confidence (0.0 - 1.0)
+    bytes gesture_hash = 3;         // Hash of gesture data
+    int64 verification_time = 4;    // Time taken for verification
+    string failure_reason = 5;      // Reason if invalid
+}
+
+// Gesture data for verification
+message GestureData {
+    repeated float trajectory_x = 1;   // X coordinates of touch points
+    repeated float trajectory_y = 2;   // Y coordinates of touch points
+    repeated float accelerometer_x = 3; // Accelerometer X axis
+    repeated float accelerometer_y = 4; // Accelerometer Y axis
+    repeated float accelerometer_z = 5; // Accelerometer Z axis
+    repeated float gyroscope_x = 6;     // Gyroscope X axis
+    repeated float gyroscope_y = 7;     // Gyroscope Y axis
+    repeated float gyroscope_z = 8;     // Gyroscope Z axis
+    int64 start_time = 9;               // Gesture start timestamp
+    int64 end_time = 10;                // Gesture end timestamp
+}
+
+// Encrypted chat message (E2EE)
+message ChatMessage {
+    bytes sender = 1;           // Sender public key
+    bytes receiver = 2;         // Receiver public key
+    bytes encrypted_payload = 3; // Noise protocol encrypted content
+    int64 timestamp = 4;        // Message timestamp
+    bytes message_hash = 5;     // Hash for integrity verification
+}
+
+// Network message types
+message NetworkMessage {
+    oneof message {
+        Transaction transaction = 1;
+        BlockHeader block_header = 2;
+        AccountState account_request = 3;
+        AccountState account_response = 4;
+        ChatMessage chat_message = 5;
+        PoGResult pog_result = 6;
+    }
+}
+
+// Shard information for geo-sharding
+message ShardInfo {
+    uint32 shard_id = 1;          // Unique shard identifier
+    double lat_min = 2;           // Minimum latitude
+    double lat_max = 3;           // Maximum latitude
+    double lon_min = 4;           // Minimum longitude
+    double lon_max = 5;           // Maximum longitude
+    repeated bytes peer_ids = 6;  // Known peers in this shard
+}

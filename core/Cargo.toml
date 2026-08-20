@@ -1,0 +1,45 @@
+[package]
+name = "auranet-core"
+version = "0.1.0"
+edition = "2021"
+description = "AuraNet - Decentralized mobile blockchain network core"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+name = "auranet_core"
+
+[dependencies]
+# Cryptography
+ed25519-dalek = { version = "2.0", features = ["rand_core"] }
+sha2 = "0.10"
+blake3 = "1.5"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+prost = "0.12"
+
+# Embedded database
+reedb = "0.7"
+
+# Random number generation
+rand = "0.8"
+getrandom = { version = "0.2", features = ["js"] }
+
+# Logging
+log = "0.4"
+
+# UniFFI for Kotlin/Swift bindings
+uniffi = { version = "0.27", features = ["cli"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = { version = "0.2", features = ["std"] }
+
+[build-dependencies]
+uniffi = { version = "0.27", features = ["build"] }
+prost-build = "0.12"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true

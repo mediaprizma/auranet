@@ -1,7 +1,39 @@
-# Project exclude paths
-/.gradle/
-/androidApp/build/
-/androidApp/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/
-/build/
-/mobile/.gradle/
-/mobile/build/
+```
+# Rust/Cargo
+target/
+Cargo.lock
+*.rs.bk
+**/*.rs.bk
+
+# Kotlin/Mobile build artifacts
+mobile/.kotlin/
+mobile/build/
+*.klib
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Environment
+.env
+.env.local
+*.env.*
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local properties
+local.properties
+```

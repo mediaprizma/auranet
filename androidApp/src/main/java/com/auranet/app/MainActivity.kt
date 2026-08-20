@@ -1,42 +1,70 @@
 package com.auranet.app
 
-import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
-import com.auranet.app.databinding.ActivityMainBinding
-import com.humanity.ledger.shared.HumanityWalletNode
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.auranet.app.ui.screens.*
+import com.auranet.app.ui.theme.AuraNetTheme
 
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-    private val walletNode = HumanityWalletNode(ByteArray(32) { it.toByte() })
-    private var balance = 1250.00
-
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        binding.tvAddress.text = "0x${walletNode.getFormattedAddress()}"
-        updateBalanceText()
-
-        binding.btnReceive.setOnClickListener {
-            balance += 100.00
-            updateBalanceText()
-        }
-
-        binding.btnSend.setOnClickListener {
-            balance -= 100.00
-            updateBalanceText()
-        }
-
-        binding.btnToggleChat.setOnClickListener {
-            val intent = Intent(this, ChatActivity::class.java)
-            startActivity(intent)
+        
+        setContent {
+            AuraNetTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    AppNavigation()
+                }
+            }
         }
     }
+}
 
-    private fun updateBalanceText() {
-        binding.tvBalance.text = "%.2f ANET".format(balance)
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+    
+    NavHost(
+        navController = navController,
+        startDestination = "wallet"
+    ) {
+        composable("wallet") {
+            WalletScreen(
+                onNavigateToChat = { navController.navigate("chat_list") },
+                onNavigateToMining = { navController.navigate("mining") }
+            )
+        }
+        
+        composable("mining") {
+            MiningScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        
+        composable("chat_list") {
+            ChatListScreen(
+                onChatClick = { address -> navController.navigate("chat/$address") },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        
+        composable("chat/{address}") { backStackEntry ->
+            val address = backStackEntry.arguments?.getString("address") ?: return@composable
+            ChatItemScreen(
+                receiverAddress = address,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
     }
 }

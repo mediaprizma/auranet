@@ -130,12 +130,12 @@ data class GestureInput(
     fun calculateScore(): Int {
         if (points.size < 5) return 20
         val pathLength = points.zipWithNext { a, b -> 
-            kotlin.math.sqrt((b.first - a.first).pow(2) + (b.second - a.second).pow(2)) 
+            val dx = b.first - a.first
+            val dy = b.second - a.second
+            kotlin.math.sqrt(dx * dx + dy * dy)
         }.sum()
         return (pathLength * 10).toInt().coerceIn(0, 100)
     }
-    
-    private fun Float.pow(power: Int): Float = kotlin.math.pow(this.toDouble(), power.toDouble()).toFloat()
 }
 
 sealed class MiningState {

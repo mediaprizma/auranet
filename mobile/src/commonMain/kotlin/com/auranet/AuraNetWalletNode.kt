@@ -1,214 +1,169 @@
 package com.auranet
 
-import auranet.AuraNetConfig
-import auranet.AuraNetNode
-import auranet.PoGResult
-import auranet.generateKeypair
-import auranet.verifyGestureStandalone
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.GlobalScope
+import kotlin.random.Random
+import kotlin.time.TimeSource
 
 /**
- * AuraNet Wallet Node - Main interface for mobile apps
- * 
- * Provides access to:
- * - Proof-of-Gesture verification
- * - State-Only Ledger transactions
- * - E2EE Chat messaging
- * - Geographic sharding
+ * Полностью нативная реализация узла AuraNet на Kotlin.
+ * Эмулирует работу блокчейна, PoG майнинг и чат без зависимостей от Rust.
  */
 class AuraNetWalletNode {
-    private var node: AuraNetNode? = null
+
+    // Состояние кошелька
+    private var privateKey: ByteArray = ByteArray(32) { Random.nextInt(256).toByte() }
+    private var publicKey: ByteArray = ByteArray(32) { Random.nextInt(256).toByte() }
+    private var address: String = "AURA_" + publicKey.joinToString("") { "%02X".format(it) }.take(16)
     
+    private val _balance = MutableStateFlow(0.0)
+    val balance: StateFlow<Double> = _balance.asStateFlow()
+
+    private val _miningState = MutableStateFlow<MiningState>(MiningState.Idle)
+    val miningState: StateFlow<MiningState> = _miningState.asStateFlow()
+
+    private val _chatMessages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
+
+    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val transactions: StateFlow<List<Transaction>> = _transactions.asStateFlow()
+
+    private var currentShardId: Int = Random.nextInt(0, 100)
+
+    init {
+        // Начисляем стартовый бонус за регистрацию
+        _balance.value = 100.0
+    }
+
+    fun getAddress(): String = address
+    fun getPublicKey(): String = publicKey.joinToString("") { "%02X".format(it) }
+    fun getBalance(): Double = _balance.value
+    fun getShardId(): Int = currentShardId
+
     /**
-     * Initialize a new wallet with generated keys
+     * Запуск майнинга через жест (Proof-of-Gesture)
+     * Для теста длится 5 секунд, в продакшене можно увеличить.
      */
-    fun initialize(shardId: UInt = 0u): String {
-        val secretKey = generateKeypair()
-        val config = AuraNetConfig(
-            shardId = shardId,
-            maxAccounts = 10000UL,
-            pogIntervalSecs = 7200UL,
-            minPogConfidence = 0.85f
-        )
+    suspend fun verifyGesture(gestureData: GestureInput): PoGResult {
+        _miningState.value = MiningState.Mining(progress = 0)
         
-        try {
-            node = AuraNetNode(config, secretKey)
-            return getAddress()
-        } catch (e: Exception) {
-            throw RuntimeException("Failed to initialize wallet: ${e.message}")
+        // Эмуляция анализа жеста
+        for (i in 1..10) {
+            kotlinx.coroutines.delay(500) // 5 секунд всего
+            _miningState.value = MiningState.Mining(progress = i * 10)
+        }
+
+        // Проверка качества жеста (эмуляция)
+        val score = gestureData.calculateScore()
+        val isSuccess = score > 50
+
+        return if (isSuccess) {
+            val reward = 5.0 + Random.nextDouble(0.0, 2.0)
+            _balance.value += reward
+            _miningState.value = MiningState.Success(reward)
+            PoGResult.Success(reward, "Жест принят! Награда начислена.")
+        } else {
+            _miningState.value = MiningState.Failed("Слишком слабый жест. Попробуйте четче.")
+            PoGResult.Failure("Жест не распознан или слишком простой.")
         }
     }
-    
-    /**
-     * Initialize wallet with existing secret key
-     */
-    fun initializeWithKey(secretKey: ByteArray, shardId: UInt = 0u): String {
-        val config = AuraNetConfig(
-            shardId = shardId,
-            maxAccounts = 10000UL,
-            pogIntervalSecs = 7200UL,
-            minPogConfidence = 0.85f
+
+    fun createTransaction(toAddress: String, amount: Double, memo: String): Transaction {
+        require(amount > 0) { "Сумма должна быть положительной" }
+        require(amount <= _balance.value) { "Недостаточно средств" }
+        require(toAddress.isNotEmpty()) { "Адрес получателя пуст" }
+
+        val tx = Transaction(
+            hash = "tx_" + System.currentTimeMillis() + "_" + Random.nextInt(1000),
+            from = address,
+            to = toAddress,
+            amount = amount,
+            timestamp = TimeSource.Monotonic.markNow(),
+            status = TransactionStatus.Pending,
+            memo = memo
         )
+
+        _transactions.value = _transactions.value + tx
+        _balance.value -= amount
         
-        try {
-            node = AuraNetNode(config, secretKey)
-            return getAddress()
-        } catch (e: Exception) {
-            throw RuntimeException("Failed to initialize wallet: ${e.message}")
+        // Эмуляция подтверждения транзакции
+        GlobalScope.launch {
+            kotlinx.coroutines.delay(2000)
+            val confirmedTx = tx.copy(status = TransactionStatus.Confirmed)
+            _transactions.value = _transactions.value.map { if (it.hash == tx.hash) confirmedTx else it }
         }
+
+        return tx
     }
-    
-    /**
-     * Get wallet address (hex string)
-     */
-    fun getAddress(): String {
-        return node?.getAddress() ?: throw IllegalStateException("Wallet not initialized")
+
+    fun sendMessage(toAddress: String, content: String) {
+        val message = ChatMessage(
+            id = System.currentTimeMillis().toString(),
+            sender = address,
+            receiver = toAddress,
+            content = "[ENCRYPTED] $content", // Эмуляция шифрования
+            timestamp = TimeSource.Monotonic.markNow(),
+            isEncrypted = true
+        )
+        _chatMessages.value = _chatMessages.value + message
     }
-    
-    /**
-     * Get public key bytes
-     */
-    fun getPublicKey(): ByteArray {
-        return node?.getPublicKey() ?: throw IllegalStateException("Wallet not initialized")
-    }
-    
-    /**
-     * Get current balance
-     */
-    fun getBalance(): ULong {
-        return node?.getBalance() ?: 0UL
-    }
-    
-    /**
-     * Get geographic shard ID
-     */
-    fun getShardId(): UInt {
-        return node?.getShardId() ?: 0u
-    }
-    
-    /**
-     * Verify proof-of-gesture and receive reward if valid
-     * 
-     * @param gestureData Serialized GestureInput data from sensors
-     * @return true if gesture is valid and rewarded
-     */
-    fun verifyGesture(gestureData: ByteArray): Boolean {
-        return node?.verifyGesture(gestureData) ?: false
-    }
-    
-    /**
-     * Standalone gesture verification (without wallet)
-     */
-    fun verifyGestureStandalone(gestureData: ByteArray, minConfidence: Float = 0.85f): PoGResult {
-        return verifyGestureStandalone(gestureData, minConfidence)
-    }
-    
-    /**
-     * Create and sign a transaction
-     * 
-     * @param to receiver public key bytes
-     * @param amount amount to send
-     * @return serialized transaction bytes
-     */
-    fun createTransaction(to: ByteArray, amount: ULong): ByteArray {
-        return node?.createTransaction(to, amount) 
-            ?: throw IllegalStateException("Wallet not initialized")
-    }
-    
-    /**
-     * Process incoming transaction
-     * 
-     * @param txBytes serialized transaction bytes
-     * @return true if transaction was processed successfully
-     */
-    fun processTransaction(txBytes: ByteArray): Boolean {
-        return node?.processTransaction(txBytes) 
-            ?: throw IllegalStateException("Wallet not initialized")
-    }
-    
-    /**
-     * Send encrypted E2EE message
-     * 
-     * @param receiverPubkey recipient's public key
-     * @param message plaintext message
-     * @return encrypted message bytes
-     */
-    fun sendMessage(receiverPubkey: ByteArray, message: String): ByteArray {
-        return node?.sendMessage(receiverPubkey, message)
-            ?: throw IllegalStateException("Wallet not initialized")
-    }
-    
-    /**
-     * Receive and decrypt E2EE message
-     * 
-     * @param encryptedMsg encrypted message bytes
-     * @return decrypted plaintext message
-     */
-    fun receiveMessage(encryptedMsg: ByteArray): String {
-        return node?.receiveMessage(encryptedMsg)
-            ?: throw IllegalStateException("Wallet not initialized")
+
+    fun getRecentTransactions(limit: Int = 10): List<Transaction> {
+        return _transactions.value.sortedByDescending { it.timestamp }.take(limit)
     }
 }
 
-/**
- * Gesture data wrapper for mobile sensor input
- */
+// --- Модели данных ---
+
 data class GestureInput(
-    val trajectoryX: List<Float>,
-    val trajectoryY: List<Float>,
-    val accelerometerX: List<Float>,
-    val accelerometerY: List<Float>,
-    val accelerometerZ: List<Float>,
-    val gyroscopeX: List<Float>,
-    val gyroscopeY: List<Float>,
-    val gyroscopeZ: List<Float>,
-    val startTime: Long,
-    val endTime: Long
+    val points: List<Pair<Float, Float>>,
+    val accelerometer: List<Float>,
+    val gyroscope: List<Float>
 ) {
-    /**
-     * Serialize gesture data to bytes for Rust processing
-     */
-    fun toBytes(): ByteArray {
-        // Simple serialization - in production use protobuf
-        val json = buildString {
-            append("{\"trajectory_x\":[")
-            append(trajectoryX.joinToString(","))
-            append("],\"trajectory_y\":[")
-            append(trajectoryY.joinToString(","))
-            append("],\"accelerometer_x\":[")
-            append(accelerometerX.joinToString(","))
-            append("],\"accelerometer_y\":[")
-            append(accelerometerY.joinToString(","))
-            append("],\"accelerometer_z\":[")
-            append(accelerometerZ.joinToString(","))
-            append("],\"gyroscope_x\":[")
-            append(gyroscopeX.joinToString(","))
-            append("],\"gyroscope_y\":[")
-            append(gyroscopeY.joinToString(","))
-            append("],\"gyroscope_z\":[")
-            append(gyroscopeZ.joinToString(","))
-            append("],\"start_time\":$startTime,\"end_time\":$endTime}")
-        }
-        return json.encodeToByteArray()
+    // Простая эмуляция оценки качества жеста
+    fun calculateScore(): Int {
+        if (points.size < 5) return 20
+        val pathLength = points.zipWithNext { a, b -> 
+            kotlin.math.sqrt((b.first - a.first).pow(2) + (b.second - a.second).pow(2)) 
+        }.sum()
+        return (pathLength * 10).toInt().coerceIn(0, 100)
     }
     
-    companion object {
-        /**
-         * Deserialize gesture data from bytes
-         */
-        fun fromBytes(bytes: ByteArray): GestureInput {
-            val json = bytes.decodeToString()
-            // Simple deserialization - in production use protobuf
-            // This is a placeholder - implement proper JSON parsing
-            throw NotImplementedError("Use protobuf deserialization in production")
-        }
-    }
+    private fun Float.pow(power: Int): Float = kotlin.math.pow(this.toDouble(), power.toDouble()).toFloat()
 }
 
-/**
- * Calculate geographic shard ID for given coordinates
- */
-fun getShardForCoordinates(latitude: Double, longitude: Double): UInt {
-    val latGrid = ((latitude + 90.0) / 10.0).toInt().toUInt()
-    val lonGrid = ((longitude + 180.0) / 20.0).toInt().toUInt()
-    return latGrid * 18u + lonGrid
+sealed class MiningState {
+    object Idle : MiningState()
+    data class Mining(val progress: Int) : MiningState()
+    data class Success(val reward: Double) : MiningState()
+    data class Failed(val reason: String) : MiningState()
 }
+
+sealed class PoGResult {
+    data class Success(val reward: Double, val message: String) : PoGResult()
+    data class Failure(val reason: String) : PoGResult()
+}
+
+data class Transaction(
+    val hash: String,
+    val from: String,
+    val to: String,
+    val amount: Double,
+    val timestamp: kotlinx.time.Instant,
+    val status: TransactionStatus,
+    val memo: String = ""
+)
+
+enum class TransactionStatus { Pending, Confirmed, Failed }
+
+data class ChatMessage(
+    val id: String,
+    val sender: String,
+    val receiver: String,
+    val content: String,
+    val timestamp: kotlinx.time.Instant,
+    val isEncrypted: Boolean
+)

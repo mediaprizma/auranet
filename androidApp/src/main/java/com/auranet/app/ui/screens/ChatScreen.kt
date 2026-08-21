@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,7 +61,7 @@ fun ChatListScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        imageVector = Icons.Default.ChatBubbleOutline,
+                        imageVector = Icons.Outlined.Chat,
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.5f),
                         modifier = Modifier.size(64.dp)
@@ -104,6 +105,7 @@ fun ChatListScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatItemScreen(
     receiverAddress: String,
@@ -192,6 +194,7 @@ fun ChatItemScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatListItem(address: String, lastMessage: String, onClick: () -> Unit) {
     Card(
@@ -223,7 +226,7 @@ fun ChatListItem(address: String, lastMessage: String, onClick: () -> Unit) {
                 )
             }
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = Icons.Default.ArrowForward,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.5f)
             )

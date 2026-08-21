@@ -1,0 +1,47 @@
+// AuraNet UniFFI bindings definition
+// This file defines the FFI interface for Kotlin/Swift bindings
+
+namespace auranet {
+    // Configuration
+    record AuraNetConfig(
+        u32 shard_id,
+        usize max_accounts,
+        u64 pog_interval_secs,
+        f32 min_pog_confidence
+    );
+
+    // Proof-of-Gesture Result
+    record PoGResult(
+        bool is_valid,
+        f32 confidence_score,
+        bytes gesture_hash,
+        i64 verification_time,
+        string failure_reason
+    );
+
+    // Main Node Interface
+    interface AuraNetNode {
+        constructor(AuraNetConfig config, bytes secret_key);
+        
+        // Identity
+        bytes get_public_key();
+        string get_address();
+        u64 get_balance();
+        u32 get_shard_id();
+        
+        // Proof-of-Gesture
+        bool verify_gesture(bytes gesture_data);
+        
+        // Transactions
+        bytes create_transaction(bytes to, u64 amount) raises (string);
+        bool process_transaction(bytes tx_bytes) raises (string);
+        
+        // E2EE Chat
+        bytes send_message(bytes receiver_pubkey, string message) raises (string);
+        string receive_message(bytes encrypted_msg) raises (string);
+    };
+    
+    // Utility functions
+    bytes generate_keypair();
+    PoGResult verify_gesture_standalone(bytes gesture_data, f32 min_confidence);
+};

@@ -1,37 +1,23 @@
 ```
-# Kotlin/Android build artifacts
-*.class
-*.jar
-*.war
-*.aar
-*.apk
-*.dex
-
-# Gradle
+# Dependencies
 .gradle/
 build/
-!gradle-wrapper.jar
 
-# Android
-*.ap_
-*.ap_
-*.flat
-*.split
-*.kotlin_module
-
-# IDE
-.idea/
-*.iml
-*.ipr
-*.iws
-.vscode/
-
-# Temp files
-*.tmp
-*.temp
+# Logs and temp files
 *.log
+*.tmp
 
-# Dependencies
-.libs/
-lib/
+# Environment
+.env
+.env.local
+*.env.*
+
+# Editors
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
 ```

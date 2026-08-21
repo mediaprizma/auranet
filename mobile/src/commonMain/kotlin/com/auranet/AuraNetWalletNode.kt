@@ -5,8 +5,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.GlobalScope
+import kotlinx.datetime.Clock
 import kotlin.random.Random
-import kotlin.time.TimeSource
+import kotlin.math.pow
 
 /**
  * Полностью нативная реализация узла AuraNet на Kotlin.
@@ -81,7 +82,7 @@ class AuraNetWalletNode {
             from = address,
             to = toAddress,
             amount = amount,
-            timestamp = TimeSource.Monotonic.markNow(),
+            timestamp = Clock.System.now(),
             status = TransactionStatus.Pending,
             memo = memo
         )
@@ -93,7 +94,9 @@ class AuraNetWalletNode {
         GlobalScope.launch {
             kotlinx.coroutines.delay(2000)
             val confirmedTx = tx.copy(status = TransactionStatus.Confirmed)
-            _transactions.value = _transactions.value.map { if (it.hash == tx.hash) confirmedTx else it }
+            _transactions.value = _transactions.value.map { 
+                if (it.hash == tx.hash) confirmedTx else it 
+            }
         }
 
         return tx
@@ -105,14 +108,14 @@ class AuraNetWalletNode {
             sender = address,
             receiver = toAddress,
             content = "[ENCRYPTED] $content", // Эмуляция шифрования
-            timestamp = TimeSource.Monotonic.markNow(),
+            timestamp = Clock.System.now(),
             isEncrypted = true
         )
         _chatMessages.value = _chatMessages.value + message
     }
 
     fun getRecentTransactions(limit: Int = 10): List<Transaction> {
-        return _transactions.value.sortedByDescending { it.timestamp }.take(limit)
+        return _transactions.value.sortedByDescending { it.timestamp.toEpochMilliseconds() }.take(limit)
     }
 }
 
@@ -152,7 +155,7 @@ data class Transaction(
     val from: String,
     val to: String,
     val amount: Double,
-    val timestamp: kotlinx.time.Instant,
+    val timestamp: kotlinx.datetime.Instant,
     val status: TransactionStatus,
     val memo: String = ""
 )
@@ -164,6 +167,6 @@ data class ChatMessage(
     val sender: String,
     val receiver: String,
     val content: String,
-    val timestamp: kotlinx.time.Instant,
+    val timestamp: kotlinx.datetime.Instant,
     val isEncrypted: Boolean
 )

@@ -26,7 +26,10 @@ kotlin {
     // Современный синтаксис sourceSets для Kotlin 2.x
     sourceSets {
         commonMain.dependencies {
-            // Зависимости общего модуля (kotlinx.coroutines, ktor и т.д.)
+            // Зависимости общего модуля
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.1")
         }
 
         commonTest.dependencies {

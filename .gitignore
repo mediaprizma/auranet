@@ -1,39 +1,37 @@
 ```
-# Rust/Cargo
-target/
-Cargo.lock
-*.rs.bk
-**/*.rs.bk
+# Kotlin/Android build artifacts
+*.class
+*.jar
+*.war
+*.aar
+*.apk
+*.dex
 
-# Kotlin/Mobile build artifacts
-mobile/.kotlin/
-mobile/build/
-*.klib
+# Gradle
+.gradle/
+build/
+!gradle-wrapper.jar
+
+# Android
+*.ap_
+*.ap_
+*.flat
+*.split
+*.kotlin_module
 
 # IDE
-.vscode/
 .idea/
 *.iml
 *.ipr
 *.iws
+.vscode/
 
-# Environment
-.env
-.env.local
-*.env.*
-
-# Logs
+# Temp files
+*.tmp
+*.temp
 *.log
 
-# Temporary files
-*.tmp
-*.swp
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Local properties
-local.properties
+# Dependencies
+.libs/
+lib/
 ```
